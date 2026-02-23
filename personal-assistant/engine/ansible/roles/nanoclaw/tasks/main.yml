@@ -1,0 +1,153 @@
+---
+- name: Check if NanoClaw is already cloned
+  ansible.builtin.stat:
+    path: "{{ nanoclaw_dir }}/.git"
+  register: nanoclaw_git
+
+- name: Clone NanoClaw repository
+  ansible.builtin.git:
+    repo: "{{ nanoclaw_repo_url }}"
+    dest: "{{ nanoclaw_dir }}"
+    version: "{{ nanoclaw_branch }}"
+  become: true
+  become_user: "{{ system_user }}"
+  when: not nanoclaw_git.stat.exists
+
+- name: Install npm dependencies
+  community.general.npm:
+    path: "{{ nanoclaw_dir }}"
+    state: present
+  become: true
+  become_user: "{{ system_user }}"
+
+- name: Build NanoClaw
+  ansible.builtin.command:
+    cmd: npm run build
+    chdir: "{{ nanoclaw_dir }}"
+  become: true
+  become_user: "{{ system_user }}"
+  changed_when: true
+
+- name: Install container agent-runner dependencies
+  community.general.npm:
+    path: "{{ nanoclaw_dir }}/container/agent-runner"
+    state: present
+  become: true
+  become_user: "{{ system_user }}"
+
+- name: Build agent container image
+  ansible.builtin.command:
+    cmd: ./container/build.sh
+    chdir: "{{ nanoclaw_dir }}"
+  become: true
+  become_user: "{{ system_user }}"
+  changed_when: true
+
+- name: Create .claude directory
+  ansible.builtin.file:
+    path: "/home/{{ system_user }}/.claude"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0755"
+  become: true
+
+- name: Create .claude/skills directory
+  ansible.builtin.file:
+    path: "/home/{{ system_user }}/.claude/skills"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0755"
+  become: true
+
+- name: Copy skills to remote
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../skills/"
+    dest: "/home/{{ system_user }}/.claude/skills/"
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0644"
+    directory_mode: "0755"
+  become: true
+
+- name: Deploy Claude Code settings.json
+  ansible.builtin.copy:
+    content: '{"effortLevel": "medium"}'
+    dest: "/home/{{ system_user }}/.claude/settings.json"
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0644"
+  become: true
+
+- name: Create NanoClaw logs directory
+  ansible.builtin.file:
+    path: "{{ nanoclaw_dir }}/logs"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0755"
+  become: true
+
+- name: Template .env file
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ nanoclaw_dir }}/.env"
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0600"
+  become: true
+
+- name: Install Claude Code CLI
+  ansible.builtin.command: npm install -g @anthropic-ai/claude-code
+  become: true
+  changed_when: true
+
+- name: Create user systemd directory
+  ansible.builtin.file:
+    path: "/home/{{ system_user }}/.config/systemd/user"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0755"
+  become: true
+
+- name: Template systemd user service
+  ansible.builtin.template:
+    src: nanoclaw.service.j2
+    dest: "/home/{{ system_user }}/.config/systemd/user/nanoclaw.service"
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0644"
+  become: true
+
+- name: Enable lingering for user
+  ansible.builtin.command: "loginctl enable-linger {{ system_user }}"
+  become: true
+  changed_when: true
+
+- name: Reload user systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ system_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_user_uid }}"
+
+- name: Display NanoClaw setup instructions
+  ansible.builtin.debug:
+    msg: |
+      ============================================
+      NANOCLAW INTERACTIVE SETUP REQUIRED
+      ============================================
+      The systemd user service is installed but NOT enabled.
+      You must run the interactive setup first:
+        1. make ssh
+        2. cd {{ nanoclaw_dir }}
+        3. claude
+        4. Run /setup inside Claude Code
+        5. This will handle WhatsApp auth (QR code),
+           container setup, and configuration
+        6. Then: systemctl --user enable --now nanoclaw
+      ============================================

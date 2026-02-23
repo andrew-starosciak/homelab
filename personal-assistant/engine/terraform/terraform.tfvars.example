@@ -1,0 +1,7 @@
+aws_region         = "us-east-1"
+instance_type      = "t3.medium"
+ami_id             = "ami-0a0e5d9c7acc336f1" # Ubuntu 24.04 us-east-1
+key_name           = "nanoclaw-key"
+allowed_ssh_cidr   = "0.0.0.0/0"             # Restrict to your IP: "1.2.3.4/32"
+tailscale_auth_key = "tskey-auth-xxxxx"
+environment        = "production"

@@ -1,0 +1,60 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - git
+      - curl
+      - tmux
+      - htop
+      - build-essential
+      - jq
+      - unzip
+      - ca-certificates
+      - gnupg
+    state: present
+  become: true
+
+- name: Set timezone to UTC
+  community.general.timezone:
+    name: UTC
+  become: true
+
+- name: Check if swap file exists
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swap_file
+
+- name: Create 2GB swap file
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  become: true
+  when: not swap_file.stat.exists
+
+- name: Set swap file permissions
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+  become: true
+  when: not swap_file.stat.exists
+
+- name: Format swap file
+  ansible.builtin.command: mkswap /swapfile
+  become: true
+  when: not swap_file.stat.exists
+
+- name: Enable swap file
+  ansible.builtin.command: swapon /swapfile
+  become: true
+  when: not swap_file.stat.exists
+
+- name: Add swap to fstab
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "/swapfile none swap sw 0 0"
+    state: present
+  become: true

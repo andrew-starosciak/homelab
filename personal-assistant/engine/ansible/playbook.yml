@@ -1,0 +1,40 @@
+---
+- name: Deploy NanoClaw
+  hosts: all
+  become: false
+
+  roles:
+    - common
+    - docker
+    - nodejs
+    - github-cli
+    - role: tailscale
+      when: enable_tailscale | bool
+    - role: proton-bridge
+      when: enable_proton_bridge | bool
+    - nanoclaw
+    - role: gmail-mcp
+      when: enable_gmail_mcp | bool
+
+  post_tasks:
+    - name: Display next steps
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          DEPLOYMENT COMPLETE — NEXT STEPS
+          ============================================
+          1. SSH in:  make ssh
+          2. Set up Proton Bridge interactively:
+             docker exec -it proton-bridge /bin/bash
+          3. Authenticate GitHub CLI:
+             gh auth login
+          4. Run NanoClaw interactive setup:
+             cd {{ nanoclaw_dir }} && claude
+             Then run /setup (handles WhatsApp QR, containers, config)
+          5. Run Gmail MCP auth (if enabled):
+             cd {{ nanoclaw_dir }} && node scripts/google-auth.mjs
+          6. Enable the service:
+             systemctl --user enable --now nanoclaw
+          7. View logs:
+             journalctl --user -u nanoclaw -f
+          ============================================

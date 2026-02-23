@@ -1,0 +1,21 @@
+[Unit]
+Description=NanoClaw Assistant ({{ assistant_name }})
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory={{ nanoclaw_dir }}
+EnvironmentFile={{ nanoclaw_dir }}/.env
+Environment=TZ={{ nanoclaw_timezone }}
+
+ExecStart=/usr/bin/node {{ nanoclaw_dir }}/dist/index.js
+
+StandardOutput=append:{{ nanoclaw_dir }}/logs/nanoclaw.log
+StandardError=append:{{ nanoclaw_dir }}/logs/nanoclaw.log
+
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,52 @@
+---
+- name: Create Proton Bridge data directory
+  ansible.builtin.file:
+    path: "{{ proton_data_dir }}"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0700"
+  become: true
+
+- name: Stop old Proton Bridge container if present
+  community.docker.docker_container:
+    name: proton-bridge
+    state: absent
+  become: true
+  ignore_errors: true
+
+- name: Pull Proton Bridge Docker image
+  community.docker.docker_image:
+    name: ghcr.io/videocurio/proton-mail-bridge
+    source: pull
+    tag: latest
+  become: true
+
+- name: Run Proton Bridge container
+  community.docker.docker_container:
+    name: proton-bridge
+    image: ghcr.io/videocurio/proton-mail-bridge:latest
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "127.0.0.1:{{ proton_imap_port }}:143"
+      - "127.0.0.1:{{ proton_smtp_port }}:25"
+    volumes:
+      - "{{ proton_data_dir }}:/root"
+  become: true
+
+- name: Display Proton Bridge setup instructions
+  ansible.builtin.debug:
+    msg: |
+      ============================================
+      PROTON BRIDGE MANUAL SETUP REQUIRED
+      ============================================
+      1. SSH into the instance
+      2. Run: docker exec -it proton-bridge /bin/bash
+      3. Inside container: /bridge/proton-bridge --cli
+      4. Run: login
+      5. Enter your Proton email and password
+      6. Note the bridge password it generates
+      7. Update PROTON_BRIDGE_PASSWORD in ~/nanoclaw/.env
+      ============================================
+      Note: Requires a paid Proton plan (Mail Plus, Unlimited, or Business)

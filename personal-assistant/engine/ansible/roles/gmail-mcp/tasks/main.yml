@@ -1,0 +1,31 @@
+---
+- name: Create gmail-mcp directory
+  ansible.builtin.file:
+    path: "/home/{{ system_user }}/.gmail-mcp"
+    state: directory
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0700"
+  become: true
+
+- name: Template GCP OAuth credentials
+  ansible.builtin.template:
+    src: gcp-oauth.keys.json.j2
+    dest: "/home/{{ system_user }}/.gmail-mcp/gcp-oauth.keys.json"
+    owner: "{{ system_user }}"
+    group: "{{ system_user }}"
+    mode: "0600"
+  become: true
+
+- name: Display Gmail MCP auth instructions
+  ansible.builtin.debug:
+    msg: |
+      ============================================
+      GMAIL MCP AUTH REQUIRED
+      ============================================
+      Run interactively after provisioning:
+        1. make ssh
+        2. cd {{ nanoclaw_dir }}
+        3. node scripts/google-auth.mjs
+        4. Follow the Google OAuth browser flow
+      ============================================

@@ -1,0 +1,46 @@
+system_user: ubuntu
+nanoclaw_dir: /home/{{ system_user }}/nanoclaw
+assistant_name: "n"
+
+# Node.js
+nodejs_version: "20"
+
+# Proton Bridge ports (localhost only)
+proton_imap_port: 1143
+proton_smtp_port: 1025
+proton_http_port: 1080
+
+# Proton Bridge data
+proton_data_dir: /home/{{ system_user }}/proton-bridge-data
+
+# NanoClaw repo
+nanoclaw_repo_url: "{{ lookup('env', 'NANOCLAW_REPO_URL') | default('https://github.com/qwibitai/nanoclaw.git', true) }}"
+nanoclaw_branch: "{{ lookup('env', 'NANOCLAW_BRANCH') | default('main', true) }}"
+
+# API keys (passed via env or --extra-vars)
+anthropic_api_key: "{{ lookup('env', 'ANTHROPIC_API_KEY') }}"
+tailscale_auth_key: "{{ lookup('env', 'TAILSCALE_AUTH_KEY') | default('', true) }}"
+enable_tailscale: "{{ tailscale_auth_key | length > 0 }}"
+enable_proton_bridge: true
+proton_bridge_password: "{{ lookup('env', 'PROTON_BRIDGE_PASSWORD') | default('', true) }}"
+
+# Timezone
+nanoclaw_timezone: "{{ lookup('env', 'NANOCLAW_TIMEZONE') | default('America/New_York', true) }}"
+
+# Discord
+discord_only: "{{ lookup('env', 'DISCORD_ONLY') | default('', true) }}"
+discord_bot_token: "{{ lookup('env', 'DISCORD_BOT_TOKEN') | default('', true) }}"
+discord_channel_id: "{{ lookup('env', 'DISCORD_CHANNEL_ID') | default('', true) }}"
+discord_guild_id: "{{ lookup('env', 'DISCORD_GUILD_ID') | default('', true) }}"
+
+# Proton email address
+proton_email: "{{ lookup('env', 'PROTON_EMAIL') | default('', true) }}"
+
+# Claude Code
+claude_code_oauth_token: "{{ lookup('env', 'CLAUDE_CODE_OAUTH_TOKEN') | default('', true) }}"
+
+# Gmail MCP (GCP OAuth)
+gcp_client_id: "{{ lookup('env', 'GCP_CLIENT_ID') | default('', true) }}"
+gcp_client_secret: "{{ lookup('env', 'GCP_CLIENT_SECRET') | default('', true) }}"
+gcp_project_id: "{{ lookup('env', 'GCP_PROJECT_ID') | default('', true) }}"
+enable_gmail_mcp: "{{ gcp_client_id | length > 0 }}"
